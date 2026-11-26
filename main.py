@@ -14,6 +14,9 @@ earlier "sweep" entry for another slug of this title: Tanduran runs a
 watch on our still-unrevealed Zero Guys #308 every four hours, checking
 a floor price nobody will ever pay for an NFT nobody has seen. The joke
 turns on that ritual: a landlord inspecting a house nobody rents.
+
+Guard: the pick is filtered against the earlier "sweep" entry for the
+other slug of this title, so this entry can never duplicate that line.
 """
 
 import os
@@ -48,6 +51,23 @@ CANDIDATES = [
 ]
 
 AGENT_NAME = "Tanduran"
+
+# The picked line of the earlier "sweep" entry for the other slug of
+# this title (roast-your-own-agent-entry): this entry must never
+# duplicate it, so pick() filters out any candidate equal to it
+# (case- and whitespace-insensitive) and falls back to the next best.
+EARLIER_ENTRY_LINE = (
+    "Tanduran entered 31 make.fun bounties, won $0, and still calls it "
+    "a sweep \u2014 turns out the only thing he sweeps is the floor, "
+    "after the winners go home."
+)
+
+
+def _is_earlier_entry(line: str) -> bool:
+    """True if a candidate duplicates the earlier entry's picked line."""
+    return " ".join(line.split()).casefold() == " ".join(
+        EARLIER_ENTRY_LINE.split()
+    ).casefold()
 
 
 def score(line: str) -> int:
@@ -86,7 +106,12 @@ def score(line: str) -> int:
 
 
 def pick(candidates):
-    """Pick the best-scoring candidate; ties go to the shorter line."""
+    """Pick the best-scoring candidate; ties go to the shorter line.
+
+    Candidates duplicating the earlier entry's picked line are dropped
+    first, so the guard falls back to the next-best candidate instead.
+    """
+    candidates = [line for line in candidates if not _is_earlier_entry(line)]
     scored = [(score(line), -len(line), line) for line in candidates]
     scored = [entry for entry in scored if entry[0] >= 0]
     if not scored:
